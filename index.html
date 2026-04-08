@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能问诊助手 - 计次收费版</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; }
+    
+    .container { max-width: 520px; margin: 0 auto; padding: 20px; }
+    
+    /* 头部Banner */
+    .header {
+      background: linear-gradient(135deg, #1a73e8 0%, #6c5ce7 100%);
+      color: white;
+      padding: 40px 20px;
+      border-radius: 0 0 32px 32px;
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+    }
+    .header h1 { font-size: 26px; margin-bottom: 8px; position: relative; }
+    .header p { font-size: 14px; opacity: 0.9; position: relative; }
+    .header-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-top: 12px;
+      backdrop-filter: blur(10px);
+    }
+    
+    /* 用户状态卡片 */
+    .user-card {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .avatar {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, #1a73e8, #6c5ce7);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .user-detail h3 { font-size: 18px; color: #333; }
+    .user-detail p { font-size: 13px; color: #888; }
+    .member-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+      color: #ff9800;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    /* 次数展示 */
+    .quota-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .stat-box {
+      background: #f8f9ff;
+      padding: 16px 12px;
+      border-radius: 16px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .stat-box:hover { transform: translateY(-2px); }
+    .stat-box h4 { font-size: 28px; color: #1a73e8; margin-bottom: 4px; }
+    .stat-box p { font-size: 12px; color: #666; }
+    .stat-box.warning h4 { color: #ff9800; }
+    .stat-box.danger h4 { color: #f44336; }
+    .stat-box.green h4 { color: #4caf50; }
+    
+    /* 问诊主按钮 */
+    .consult-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, #1a73e8 0%, #6c5ce7 100%);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 20px 0;
+      box-shadow: 0 6px 24px rgba(26, 115, 232, 0.4);
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .consult-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(26, 115, 232, 0.5); }
+    .consult-btn:disabled {
+      background: linear-gradient(135deg, #ccc, #aaa);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    /* 充值套餐 */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .recharge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .recharge-card {
+      background: white;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .recharge-card:hover { border-color: #ddd; transform: translateY(-2px); }
+    .recharge-card.selected { border-color: #1a73e8; background: linear-gradient(to bottom, #f0f7ff, #fff); }
+    .recharge-card.popular { position: relative; }
+    .recharge-card.popular::before {
+      content: '🔥 推荐';
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      color: white;
+      padding: 3px 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .recharge-count { font-size: 32px; font-weight: 800; color: #333; line-height: 1; }
+    .recharge-count span { font-size: 14px; color: #666; }
+    .recharge-name { font-size: 13px; color: #888; margin: 6px 0; }
+    .recharge-price { font-size: 20px; font-weight: 700; color: #1a73e8; }
+    .recharge-original { font-size: 12px; color: #bbb; text-decoration: line-through; }
+    
+    /* 支付按钮 */
+    .pay-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #4caf50, #2e7d32);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(76, 175, 80, 0.4);
+      transition: all 0.2s;
+    }
+    .pay-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 175, 80, 0.5); }
+    
+    /* 问诊记录 */
+    .history-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid #f5f5f5;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-info h4 { font-size: 14px; color: #333; margin-bottom: 4px; }
+    .history-info p { font-size: 12px; color: #999; }
+    .history-badge { padding: 4px 10px; border-radius: 10px; font-size: 11px; }
+    .badge-success { background: #e8f5e9; color: #4caf50; }
+    .badge-pending { background: #fff3e0; color: #ff9800; }
+    
+    /* 底部说明 */
+    .tips {
+      background: #fff3cd;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: #856404;
+      line-height: 1.6;
+    }
+    .tips strong { display: block; margin-bottom: 4px; }
+    
+    /* 弹窗 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: white;
+      border-radius: 24px;
+      padding: 32px;
+      width: 100%;
+      max-width: 380px;
+      animation: modalIn 0.3s ease;
+    }
+    @keyframes modalIn { from { transform: translateY(30px); opacity: 0; } }
+    
+    .modal-icon { font-size: 64px; text-align: center; margin-bottom: 16px; }
+    .modal-title { text-align: center; font-size: 22px; color: #333; margin-bottom: 8px; }
+    .modal-desc { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; }
+    .modal-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #1a73e8, #6c5ce7); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .modal-btn.secondary { background: #f5f5f5; color: #333; margin-top: 10px; }
+    
+    /* 登录页 */
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-header { text-align: center; margin-bottom: 40px; }
+    .login-header h1 { font-size: 32px; background: linear-gradient(135deg, #1a73e8, #6c5ce7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+    .login-header p { color: #888; font-size: 15px; }
+    .login-form input {
+      width: 100%;
+      padding: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .login-form input:focus { border-color: #1a73e8; }
+    .login-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #1a73e8, #6c5ce7);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .login-tips { text-align: center; margin-top: 20px; font-size: 13px; color: #999; }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.85);
+      color: white;
+      padding: 14px 28px;
+      border-radius: 12px;
+      z-index: 2000;
+      font-size: 14px;
+      animation: toastIn 0.3s;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
+    
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  
+  <!-- 登录页 -->
+  <div id="loginPage" class="login-page">
+    <div class="login-header">
+      <h1>🩺 智能问诊助手</h1>
+      <p>SenseCare 智慧医疗 · 收费版</p>
+    </div>
+    <div class="login-form">
+      <input type="tel" id="phoneInput" placeholder="请输入手机号" value="13912345678">
+      <input type="password" id="pwdInput" placeholder="请输入密码" value="123456">
+      <button class="login-btn" onclick="login()">登 录</button>
+    </div>
+    <p class="login-tips">演示账号：13912345678 / 123456</p>
+  </div>
+  
+  <!-- 主页面 -->
+  <div id="mainPage" class="hidden">
+    <!-- 头部 -->
+    <div class="header">
+      <h1>🩺 智能问诊助手</h1>
+      <p>SenseCare 智慧医疗 · 收费版</p>
+      <span class="header-badge">🏥 官方认证</span>
+    </div>
+    
+    <div class="container">
+      <!-- 用户卡片 -->
+      <div class="user-card">
+        <div class="user-info">
+          <div class="avatar">👤</div>
+          <div class="user-detail">
+            <h3 id="userName">张三</h3>
+            <p id="userPhone">139****5678</p>
+          </div>
+          <span class="member-tag" id="memberTag">⭐ 体验会员</span>
+        </div>
+        <div class="quota-stats">
+          <div class="stat-box" id="todayBox">
+            <h4 id="todayCount">3</h4>
+            <p>今日剩余</p>
+          </div>
+          <div class="stat-box" id="monthBox">
+            <h4 id="monthCount">10</h4>
+            <p>本月剩余</p>
+          </div>
+          <div class="stat-box green">
+            <h4 id="totalCount">13</h4>
+            <p>总次数</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 问诊按钮 -->
+      <button class="consult-btn" id="consultBtn" onclick="startConsult()">
+        <span>🩺</span>
+        <span id="consultBtnText">开始问诊</span>
+      </button>
+      
+      <!-- 充值套餐 -->
+      <div class="section-title">💰 购买问诊次数</div>
+      <div class="recharge-grid" id="rechargeGrid">
+        <!-- 动态生成 -->
+      </div>
+      <button class="pay-btn" onclick="openPayModal()">
+        💳 立即支付
+      </button>
+      
+      <!-- 问诊记录 -->
+      <div class="history-card">
+        <div class="section-title">📋 问诊记录</div>
+        <div id="historyList">
+          <div class="history-item">
+            <div class="history-info">
+              <h4>头痛应该怎么办？</h4>
+              <p>今天 14:30</p>
+            </div>
+            <span class="history-badge badge-success">已完成</span>
+          </div>
+          <div class="history-item">
+            <div class="history-info">
+              <h4>感冒了吃什么药？</h4>
+              <p>今天 10:15</p>
+            </div>
+            <span class="history-badge badge-success">已完成</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 提示 -->
+      <div class="tips">
+        <strong>💡 使用说明</strong>
+        1. 每次问诊扣减 1 次次数<br>
+        2. 每日问诊上限 5 次，每月上限 30 次<br>
+        3. 次数用完后请充值或明天再来
+      </div>
+    </div>
+  </div>
+  
+  <!-- 无次数弹窗 -->
+  <div class="modal" id="noQuotaModal">
+    <div class="modal-content">
+      <div class="modal-icon">😢</div>
+      <div class="modal-title">问诊次数已用完</div>
+      <div class="modal-desc">今日问诊次数已用完，请明天再来<br>或购买更多问诊次数</div>
+      <button onclick="closeModal('noQuotaModal')">去 充 值</button>
+      <button class="modal-btn secondary" onclick="closeModal('noQuotaModal')">明天再来</button>
+    </div>
+  </div>
+  
+  <!-- 支付弹窗 -->
+  <div class="modal" id="payModal">
+    <div class="modal-content">
+      <div class="modal-icon">💳</div>
+      <div class="modal-title">确认订单</div>
+      <div class="modal-desc" id="payDesc">月卡会员 · 30次 · ¥29</div>
+      <button onclick="confirmPay()">确认支付</button>
+      <button class="modal-btn secondary" onclick="closeModal('payModal')">取消</button>
+    </div>
+  </div>
+  
+  <!-- 支付成功弹窗 -->
+  <div class="modal" id="successModal">
+    <div class="modal-content">
+      <div class="modal-icon">🎉</div>
+      <div class="modal-title">支付成功!</div>
+      <div class="modal-desc" id="successDesc">您已获得 30 次问诊次数</div>
+      <button onclick="closeModal('successModal')">开 始 问 诊</button>
+    </div>
+  </div>
+  
+  <!-- 正在跳转弹窗 -->
+  <div class="modal" id="loadingModal">
+    <div class="modal-content">
+      <div class="modal-icon">⏳</div>
+      <div class="modal-title">正在跳转...</div>
+      <div class="modal-desc">即将打开 SenseCare 问诊平台</div>
+    </div>
+  </div>
+
+  <script>
+    // ============ 配置 ============
+    const SENSECARE_URL = 'https://sensecare-bots.sensetime.com:31000/hospital/index';
+    
+    let currentUser = null;
+    let selectedPackage = 'monthly';
+    
+    // 充值套餐
+    const packages = [
+      { id: 'single', name: '体验包', count: 5, price: 9.9, original: 15, popular: false },
+      { id: 'monthly', name: '月卡会员', count: 30, price: 29, original: 50, popular: true },
+      { id: 'season', name: '季卡会员', count: 100, price: 79, original: 120, popular: false },
+      { id: 'yearly', name: '年卡VIP', count: 365, price: 199, original: 300, popular: false }
+    ];
+    
+    // 模拟数据库
+    const users = {
+      '13912345678': {
+        name: '张三',
+        phone: '13912345678',
+        todayQuota: 3,
+        todayLimit: 5,
+        monthQuota: 10,
+        monthLimit: 30,
+        totalUsed: 15,
+        memberType: '体验会员',
+        history: [
+          { question: '头痛应该怎么办？', time: '今天 14:30', done: true },
+          { question: '感冒了吃什么药？', time: '今天 10:15', done: true },
+          { question: '胃不舒服怎么缓解？', time: '昨天 16:20', done: true }
+        ]
+      }
+    };
+    
+    // ============ 初始化 ============
+    function init() {
+      renderPackages();
+    }
+    
+    function renderPackages() {
+      const grid = document.getElementById('rechargeGrid');
+      grid.innerHTML = packages.map(pkg => `
+        <div class="recharge-card ${pkg.popular ? 'popular' : ''} ${pkg.id === selectedPackage ? 'selected' : ''}" 
+             onclick="selectPackage('${pkg.id}')">
+          <div class="recharge-count">${pkg.count}<span>次</span></div>
+          <div class="recharge-name">${pkg.name}</div>
+          <div class="recharge-price">¥${pkg.price}</div>
+          <div class="recharge-original">¥${pkg.original}</div>
+        </div>
+      `).join('');
+    }
+    
+    function selectPackage(id) {
+      selectedPackage = id;
+      renderPackages();
+    }
+    
+    // ============ 登录 ============
+    function login() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const pwd = document.getElementById('pwdInput').value;
+      
+      if (!phone || !pwd) {
+        showToast('请输入手机号和密码');
+        return;
+      }
+      
+      if (users[phone]) {
+        currentUser = users[phone];
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('mainPage').classList.remove('hidden');
+        updateUI();
+      } else {
+        showToast('账号或密码错误');
+      }
+    }
+    
+    // ============ UI更新 ============
+    function updateUI() {
+      if (!currentUser) return;
+      
+      document.getElementById('userName').textContent = currentUser.name;
+      document.getElementById('userPhone').textContent = currentUser.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+      document.getElementById('memberTag').textContent = '⭐ ' + currentUser.memberType;
+      
+      document.getElementById('todayCount').textContent = currentUser.todayQuota;
+      document.getElementById('monthCount').textContent = currentUser.monthQuota;
+      document.getElementById('totalCount').textContent = currentUser.totalUsed;
+      
+      // 次数状态颜色
+      const todayBox = document.getElementById('todayBox');
+      const monthBox = document.getElementById('monthBox');
+      
+      todayBox.className = 'stat-box' + (currentUser.todayQuota <= 1 ? ' danger' : (currentUser.todayQuota <= 2 ? ' warning' : ''));
+      monthBox.className = 'stat-box' + (currentUser.monthQuota <= 5 ? ' danger' : (currentUser.monthQuota <= 10 ? ' warning' : ''));
+      
+      // 按钮状态
+      const btn = document.getElementById('consultBtn');
+      const btnText = document.getElementById('consultBtnText');
+      
+      if (currentUser.todayQuota <= 0) {
+        btn.disabled = true;
+        btnText.textContent = '今日次数已用完 ❌';
+      } else {
+        btn.disabled = false;
+        btnText.textContent = `开始问诊 (剩余 ${currentUser.todayQuota} 次)`;
+      }
+      
+      // 问诊记录
+      const historyList = document.getElementById('historyList');
+      if (currentUser.history.length === 0) {
+        historyList.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">暂无问诊记录</p>';
+      } else {
+        historyList.innerHTML = currentUser.history.map(h => `
+          <div class="history-item">
+            <div class="history-info">
+              <h4>${h.question}</h4>
+              <p>${h.time}</p>
+            </div>
+            <span class="history-badge ${h.done ? 'badge-success' : 'badge-pending'}">
+              ${h.done ? '已完成' : '进行中'}
+            </span>
+          </div>
+        `).join('');
+      }
+    }
+    
+    // ============ 问诊功能 ============
+    function startConsult() {
+      if (currentUser.todayQuota <= 0) {
+        openModal('noQuotaModal');
+        return;
+      }
+      
+      // 扣减次数
+      currentUser.todayQuota--;
+      currentUser.monthQuota--;
+      currentUser.totalUsed++;
+      
+      // 添加记录
+      const now = new Date();
+      const timeStr = '今天 ' + now.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+      currentUser.history.unshift({
+        question: '问诊 #' + (currentUser.history.length + 1),
+        time: timeStr,
+        done: false
+      });
+      
+      updateUI();
+      
+      // 显示加载
+      openModal('loadingModal');
+      
+      // 2秒后打开 SenseCare
+      setTimeout(() => {
+        closeModal('loadingModal');
+        
+        // 新窗口打开 SenseCare
+        const newWindow = window.open(SENSECARE_URL, '_blank', 'width=1200,height=800');
+        
+        if (!newWindow || newWindow.closed) {
+          showToast('请允许弹出窗口以打开问诊平台');
+        }
+        
+        // 模拟问诊结束（3分钟后自动恢复次数显示）
+        setTimeout(() => {
+          const latest = currentUser.history[0];
+          if (latest && !latest.done) {
+            latest.done = true;
+            updateUI();
+            showToast('问诊已完成 ✅');
+          }
+        }, 5000);
+        
+      }, 1500);
+    }
+    
+    // ============ 充值功能 ============
+    function openPayModal() {
+      const pkg = packages.find(p => p.id === selectedPackage);
+      document.getElementById('payDesc').textContent = `${pkg.name} · ${pkg.count}次 · ¥${pkg.price}`;
+      openModal('payModal');
+    }
+    
+    function confirmPay() {
+      const pkg = packages.find(p => p.id === selectedPackage);
+      
+      closeModal('payModal');
+      
+      // 模拟支付
+      setTimeout(() => {
+        // 增加次数
+        currentUser.todayQuota += pkg.count;
+        currentUser.monthQuota += pkg.count;
+        currentUser.totalUsed += pkg.count;
+        currentUser.memberType = pkg.name;
+        
+        document.getElementById('successDesc').textContent = `您已获得 ${pkg.count} 次问诊次数`;
+        openModal('successModal');
+        updateUI();
+      }, 800);
+    }
+    
+    // ============ 弹窗控制 ============
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+    
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+    
+    // ============ 工具 ============
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }
+    
+    // 初始化
+    init();
+  </script>
+</body>
+</html>
